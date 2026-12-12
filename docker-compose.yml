@@ -1,0 +1,35 @@
+
+services:
+  ticket-api:
+    build:
+      context: ./ticket-app/backend
+    container_name: ticket-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${TICKET_DATABASE_URL}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  ticket-web:
+    build:
+      context: ./ticket-app/frontend
+    container_name: ticket-web
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      ticket-api:
+        condition: service_healthy

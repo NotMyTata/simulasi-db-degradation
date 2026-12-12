@@ -1,0 +1,303 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  font-family: 'DM Sans', sans-serif;
+  color: #192536;
+  background: #f6f7fa;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button, input, select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.navbar {
+  height: 76px;
+  padding: 0 8%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: white;
+  border-bottom: 1px solid #e9edf2;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #2457a7;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.nav-label, .eyebrow {
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 700;
+  color: #6280a7;
+}
+
+.hero {
+  padding: 85px 10%;
+  color: white;
+  background: linear-gradient(120deg, #172d4c, #285d9c);
+}
+
+.hero .eyebrow {
+  color: #b7d6ff;
+}
+
+.hero h1 {
+  font-size: clamp(38px, 6vw, 68px);
+  line-height: 1.08;
+  margin: 20px 0;
+}
+
+.hero p:last-child {
+  color: #d9e5f5;
+  max-width: 450px;
+  line-height: 1.8;
+}
+
+.events-section {
+  max-width: 1200px;
+  margin: 65px auto;
+  padding: 0 25px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+.section-heading h2 {
+  font-size: 30px;
+  margin: 5px 0;
+}
+
+.section-heading > span {
+  color: #718096;
+  font-size: 13px;
+}
+
+.event-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+
+.event-card {
+  background: white;
+  border-radius: 15px;
+  overflow: hidden;
+  border: 1px solid #e8edf3;
+  box-shadow: 0 5px 20px #142b4710;
+}
+
+.event-cover {
+  height: 180px;
+  background: linear-gradient(135deg, #244a78, #6a91c3);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.event-tag {
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  font-size: 10px;
+  padding: 6px 10px;
+  background: #ffffff25;
+  border-radius: 20px;
+}
+
+.event-content {
+  padding: 22px;
+}
+
+.event-content h3 {
+  margin: 0 0 10px;
+  font-size: 19px;
+}
+
+.event-description {
+  color: #718096;
+  font-size: 13px;
+  line-height: 1.6;
+  min-height: 42px;
+}
+
+.event-meta {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0;
+  color: #66758a;
+  font-size: 12px;
+}
+
+.event-meta span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.event-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 17px;
+  border-top: 1px solid #edf0f4;
+}
+
+.event-footer small {
+  display: block;
+  color: #8794a6;
+  margin-bottom: 5px;
+}
+
+.event-footer strong {
+  color: #285c9b;
+}
+
+.event-footer button, .submit-button {
+  background: #285c9b;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: #101e32a8;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.modal {
+  position: relative;
+  background: white;
+  width: 100%;
+  max-width: 460px;
+  border-radius: 16px;
+  padding: 35px;
+}
+
+.modal h2 {
+  margin: 8px 0 25px;
+}
+
+.modal label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 16px 0 7px;
+}
+
+.modal input, .modal select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dce2eb;
+  border-radius: 8px;
+  outline-color: #285c9b;
+  background: white;
+}
+
+.close-button {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  background: transparent;
+  border: 0;
+}
+
+.submit-button {
+  width: 100%;
+  margin-top: 25px;
+}
+
+.error, .success {
+  position: fixed;
+  z-index: 20;
+  right: 20px;
+  bottom: 20px;
+  padding: 18px;
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 5px 30px #0002;
+}
+
+.error {
+  color: #c0392b;
+}
+
+.success {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #16845b;
+}
+
+.success p {
+  margin: 5px 0;
+  font-size: 12px;
+}
+
+.success button {
+  border: 0;
+  background: transparent;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 850px) {
+  .event-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 580px) {
+  .event-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    padding: 65px 7%;
+  }
+
+  .navbar {
+    padding: 0 6%;
+  }
+}
