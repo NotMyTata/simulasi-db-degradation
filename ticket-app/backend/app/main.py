@@ -1,62 +1,84 @@
-import os
-import time
-import logging
 
-from fastapi import FastAPI, Request
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .routers import events, reservations
+from app.database import engine, Base
+from app import models
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("ticket-api")
-
-app = FastAPI(
-    title="Event Ticket Reservation API",
-    version="1.0.0"
+from app.routers import (
+    events,
+    reservations,
+    testing,
 )
 
-origins = os.getenv(
-    "CORS_ORIGINS",
-    "http://localhost:3000"
-).split(",")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Convenient for the initial demonstration version.
+    # Use Alembic migrations for subsequent schema changes.
+    Base.metadata.create_all(bind=engine)
+
+    yield
+
+    engine.dispose()
+
+
+app = FastAPI(
+    title="Ticket Reservation API",
+    description="Ticket reservation demonstration application",
+    version="1.1.0",
+    lifespan=lifespan,
+)
+
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["GET", "POST"],
-    allow_headers=["*"]
+    allow_origins=[
+        "http://localhost:5173",
+        "http://localhost:3000",
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["Content-Type"],
 )
-
-
-@app.middleware("http")
-async def request_metrics(request: Request, call_next):
-    start = time.perf_counter()
-    status_code = 500
-
-    try:
-        response = await call_next(request)
-        status_code = response.status_code
-        return response
-    finally:
-        duration_ms = (time.perf_counter() - start) * 1000
-
-        logger.info(
-            "request method=%s path=%s status=%s duration_ms=%.2f",
-            request.method,
-            request.url.path,
-            status_code,
-            duration_ms
-        )
-
-
-@app.get("/health")
-def health():
-    return {
-        "status": "healthy",
-        "service": "ticket-api"
-    }
 
 
 app.include_router(events.router)
 app.include_router(reservations.router)
+app.include_router(testing.router)
+
+
+@app.get("/")
+def root():
+    return {
+        "application": "Ticket Reservation API",
+        "version": "1.1.0",
+        "status": "running",
+    }
+
+
+@app.get("/api/health")
+def health():
+    from sqlalchemy import text
+
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        return {
+            "status": "healthy",
+            "database": "connected",
+        }
+
+    except Exception:
+        from fastapi.responses import JSONResponse
+
+        return JSONResponse(
+            status_code=503,
+            content={
+                "status": "unhealthy",
+                "database": "unavailable",
+            },
+        )

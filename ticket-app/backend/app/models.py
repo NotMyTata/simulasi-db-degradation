@@ -1,134 +1,174 @@
+
 from sqlalchemy import (
-    BigInteger,
+    Column,
+    Integer,
     String,
     Text,
-    Integer,
-    Numeric,
+    DateTime,
+    Boolean,
     ForeignKey,
     CheckConstraint,
-    DateTime,
+    Index,
     func,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .db import Base
+from sqlalchemy.orm import relationship
+
+from app.database import Base
 
 
 class Event(Base):
     __tablename__ = "events"
 
-    id: Mapped[int] = mapped_column(
-        BigInteger, primary_key=True
+    __table_args__ = (
+        CheckConstraint(
+            "capacity > 0",
+            name="check_event_capacity_positive",
+        ),
+        CheckConstraint(
+            "available_tickets >= 0",
+            name="check_available_tickets_nonnegative",
+        ),
+        CheckConstraint(
+            "available_tickets <= capacity",
+            name="check_available_not_above_capacity",
+        ),
+        Index("ix_events_event_date", "event_date"),
+        Index("ix_events_status", "status"),
     )
 
-    name: Mapped[str] = mapped_column(
-        String(200), nullable=False
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True,
     )
 
-    description: Mapped[str | None] = mapped_column(Text)
-
-    location: Mapped[str] = mapped_column(
-        String(200), nullable=False
+    name = Column(
+        String(255),
+        nullable=False,
     )
 
-    event_date: Mapped[object] = mapped_column(
-        DateTime(timezone=True), nullable=False
+    description = Column(
+        Text,
+        nullable=True,
     )
 
-    status: Mapped[str] = mapped_column(
-        String(20), default="published"
+    location = Column(
+        String(255),
+        nullable=False,
     )
 
-    created_at = mapped_column(
+    event_date = Column(
         DateTime(timezone=True),
-        server_default=func.now()
+        nullable=False,
     )
 
-    ticket_types = relationship(
-        "TicketType", back_populates="event"
+    capacity = Column(
+        Integer,
+        nullable=False,
     )
 
-
-class TicketType(Base):
-    __tablename__ = "ticket_types"
-
-    id: Mapped[int] = mapped_column(
-        BigInteger, primary_key=True
+    available_tickets = Column(
+        Integer,
+        nullable=False,
     )
 
-    event_id: Mapped[int] = mapped_column(
-        ForeignKey("events.id"), nullable=False
+    status = Column(
+        String(30),
+        nullable=False,
+        default="published",
     )
 
-    name: Mapped[str] = mapped_column(
-        String(100), nullable=False
+    is_test_data = Column(
+        Boolean,
+        nullable=False,
+        default=False,
+        index=True,
     )
 
-    price: Mapped[float] = mapped_column(
-        Numeric(12, 2), nullable=False
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
     )
 
-    quota: Mapped[int] = mapped_column(Integer)
+    updated_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
 
-    available: Mapped[int] = mapped_column(Integer)
-
-    event = relationship(
-        "Event", back_populates="ticket_types"
+    reservations = relationship(
+        "Reservation",
+        back_populates="event",
     )
 
 
 class Reservation(Base):
     __tablename__ = "reservations"
 
-    id: Mapped[int] = mapped_column(
-        BigInteger, primary_key=True
+    __table_args__ = (
+        CheckConstraint(
+            "ticket_quantity > 0",
+            name="check_ticket_quantity_positive",
+        ),
+        CheckConstraint(
+            "status IN ('confirmed', 'cancelled')",
+            name="check_reservation_status",
+        ),
+        Index("ix_reservations_event_id", "event_id"),
+        Index("ix_reservations_email", "customer_email"),
+        Index("ix_reservations_created_at", "created_at"),
     )
 
-    reservation_code: Mapped[str] = mapped_column(
-        String(50), unique=True, nullable=False
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True,
     )
 
-    customer_name: Mapped[str] = mapped_column(
-        String(150), nullable=False
+    event_id = Column(
+        Integer,
+        ForeignKey(
+            "events.id",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
     )
 
-    customer_email: Mapped[str] = mapped_column(
-        String(255), nullable=False
+    customer_name = Column(
+        String(255),
+        nullable=False,
     )
 
-    status: Mapped[str] = mapped_column(
-        String(20), default="confirmed"
+    customer_email = Column(
+        String(255),
+        nullable=False,
     )
 
-    total_amount: Mapped[float] = mapped_column(
-        Numeric(12, 2), nullable=False
+    ticket_quantity = Column(
+        Integer,
+        nullable=False,
     )
 
-    created_at = mapped_column(
+    status = Column(
+        String(30),
+        nullable=False,
+        default="confirmed",
+    )
+
+    is_test_data = Column(
+        Boolean,
+        nullable=False,
+        default=False,
+        index=True,
+    )
+
+    created_at = Column(
         DateTime(timezone=True),
-        server_default=func.now()
+        server_default=func.now(),
     )
 
-
-class ReservationItem(Base):
-    __tablename__ = "reservation_items"
-
-    id: Mapped[int] = mapped_column(
-        BigInteger, primary_key=True
-    )
-
-    reservation_id: Mapped[int] = mapped_column(
-        ForeignKey("reservations.id"), nullable=False
-    )
-
-    ticket_type_id: Mapped[int] = mapped_column(
-        ForeignKey("ticket_types.id"), nullable=False
-    )
-
-    quantity: Mapped[int] = mapped_column(
-        Integer, nullable=False
-    )
-
-    unit_price: Mapped[float] = mapped_column(
-        Numeric(12, 2), nullable=False
+    event = relationship(
+        "Event",
+        back_populates="reservations",
     )

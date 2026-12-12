@@ -1,41 +1,60 @@
+
 from datetime import datetime
-from decimal import Decimal
-
-from pydantic import BaseModel, ConfigDict, Field, EmailStr
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
 
 
-class TicketTypeResponse(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
+class EventCreate(BaseModel):
+    name: str = Field(min_length=3, max_length=255)
+    description: str | None = None
+    location: str = Field(min_length=2, max_length=255)
+    event_date: datetime
+    capacity: int = Field(gt=0, le=1000000)
 
-    id: int
-    name: str
-    price: Decimal
-    quota: int
-    available: int
+
+class EventUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=3, max_length=255)
+    description: str | None = None
+    location: str | None = Field(default=None, min_length=2, max_length=255)
+    event_date: datetime | None = None
+    capacity: int | None = Field(default=None, gt=0, le=1000000)
+    status: str | None = None
 
 
 class EventResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
     description: str | None
     location: str
     event_date: datetime
+    capacity: int
+    available_tickets: int
     status: str
-    ticket_types: list[TicketTypeResponse]
+    is_test_data: bool
+    created_at: datetime
 
 
 class ReservationCreate(BaseModel):
-    customer_name: str = Field(min_length=2, max_length=150)
+    event_id: int
+    customer_name: str = Field(min_length=2, max_length=255)
     customer_email: EmailStr
-    ticket_type_id: int = Field(gt=0)
-    quantity: int = Field(gt=0, le=10)
+    ticket_quantity: int = Field(gt=0, le=20)
 
 
 class ReservationResponse(BaseModel):
-    reservation_code: str
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_id: int
     customer_name: str
     customer_email: str
+    ticket_quantity: int
     status: str
-    quantity: int
-    total_amount: Decimal
     created_at: datetime
+
+
+class BulkEventRequest(BaseModel):
+    count: int = Field(gt=0, le=1000)
+    prefix: str = Field(default="TEST", min_length=1, max_length=100)
+    capacity: int = Field(default=500, gt=0, le=1000000)

@@ -1,722 +1,447 @@
-# Event Ticketing Intelligent Database Monitoring & AI Agent
 
-An open-source database performance monitoring system with automated simulation, alerting, AI-powered diagnosis, and incident reporting for an online event ticketing platform.
+# Database Performance Degradation Project
 
 ## 1. Project Overview
 
-Event Ticketing Intelligent Database Monitoring & AI Agent is a web-based application designed to simulate an online event ticketing platform while monitoring PostgreSQL database performance.
+This project demonstrates database performance monitoring and degradation detection using a Ticket Reservation Application, Neon PostgreSQL, Apache JMeter, and an independent Monitoring Application.
 
-The application allows users to discover upcoming events, explore event details, select tickets, and complete ticket bookings through a website.
+The main objective is to simulate transaction workloads, monitor database performance in near real time, detect performance degradation, and generate AI-assisted reports with email notifications.
 
-The system integrates database monitoring, traffic simulation, automated alerting, and AI-powered diagnosis into one Docker-based environment.
+## 2. Project Architecture
 
-The main objective is to monitor database performance and identify potential problems that may occur in an event ticketing platform, especially during high-traffic situations such as ticket launches, popular event announcements, and simultaneous ticket purchases.
+The project consists of three independent components:
 
-### Main Features
+1. Ticket Reservation Application
+2. Database Monitoring Application
+3. JMeter Load Testing
 
-**Event Ticketing Application**
-- Event discovery and browsing.
-- Event categories and filtering.
-- Event details and schedules.
-- Venue and location information.
-- Ticket category and pricing management.
-- User registration and authentication.
-- Ticket booking and purchasing.
-- Booking history.
-- E-ticket and booking confirmation.
+All components interact with the same Neon PostgreSQL database where appropriate.
 
-**Database Monitoring**
-- PostgreSQL database monitoring.
-- Real-time performance metrics.
-- Slow query detection.
-- Database connection monitoring.
-- Transaction monitoring.
-- Lock contention detection.
-- Database instability simulation.
+### Architecture Diagram
 
-**AI-Powered Monitoring**
-- Automated performance alerting.
-- AI-powered database diagnosis.
-- Root cause analysis recommendations.
-- Automated incident report generation.
-- Telegram notifications.
-- Load and stress testing.
+    Apache JMeter
+         |
+         | HTTP Requests
+         v
+    Ticket Reservation App
+         |
+         | SQL Queries
+         v
+    Neon PostgreSQL
+         ^
+         |
+         | PostgreSQL Metrics
+         |
+    Monitoring Application
+         |
+         +--> Metrics Collector
+         |
+         +--> Metrics Storage
+         |
+         +--> Monitoring Engine
+         |
+         +--> AI Analysis Agent
+         |
+         +--> Email Notifications
 
-## 2. System Architecture
+## 3. Project Directory Structure
 
-```text
-                  EVENT TICKETING WEB APPLICATION
-                          React + FastAPI
-                                |
-                                v
-                           PostgreSQL
-                                |
-                  +-------------+-------------+
-                  |                           |
-                  v                           v
-             PostgreSQL                 Backend Metrics
-              Exporter                    /metrics
-                  |                           |
-                  +-------------+-------------+
-                                |
-                                v
-                           Prometheus
-                                |
-                       Performance Monitoring
-                                |
-                                v
-                           Alertmanager
-                                |
-                             Webhook
-                                |
-                                v
-                        PYTHON AI AGENT
-                                |
-                       Database Investigation
-                                |
-                                v
-                             Ollama
-                            Llama 3.2
-                                |
-                      AI Diagnosis & Analysis
-                                |
-                   +------------+------------+
-                   |                         |
-                   v                         v
-               Telegram                Incident Reports
-```
+    database-performance-project/
+    |
+    +-- ticket-reservation/
+    |   +-- backend/
+    |   |   +-- app/
+    |   |   +-- sql/
+    |   |   +-- Dockerfile
+    |   |   +-- requirements.txt
+    |   |
+    |   +-- frontend/
+    |   |   +-- src/
+    |   |   +-- Dockerfile
+    |   |   +-- package.json
+    |   |
+    |   +-- docker-compose.yml
+    |   +-- .env
+    |
+    +-- monitoring-app/
+    |   +-- collector/
+    |   +-- backend/
+    |   +-- frontend/
+    |   +-- ai-agent/
+    |   +-- notifications/
+    |   +-- docker-compose.yml
+    |   +-- .env
+    |
+    +-- jmeter-testing/
+    |   +-- test-plans/
+    |   +-- results/
+    |   +-- README.md
+    |
+    +-- documentation/
+        +-- MONITORING_TEAM.md
+        +-- JMETER_TESTING_TEAM.md
 
-## 3. Technology Stack
+## 4. Technology Stack
 
 | Component | Technology |
 |---|---|
 | Frontend | React + Vite |
-| Backend | Python FastAPI |
-| Database | PostgreSQL 16 |
-| Database Exporter | postgres_exporter |
-| Monitoring | Prometheus |
-| Visualization | Grafana |
-| Alert Management | Alertmanager |
-| AI Agent | Python |
-| Language Model | Ollama + Llama 3.2 |
-| Load Testing | Grafana k6 |
+| Backend | FastAPI |
+| ORM | SQLAlchemy |
+| Main Database | Neon PostgreSQL |
 | Containerization | Docker |
-| Deployment | Docker Compose |
+| Container Orchestration | Docker Compose |
+| Load Testing | Apache JMeter |
+| AI Analysis | AI Agent / LLM |
+| Notifications | Email / SMTP |
 
-## 4. Project Structure
+## 5. Component 1: Ticket Reservation Application
 
-```text
-event-ticketing-ai-monitoring/
-│
-├── docker-compose.yml
-├── .env
-├── .env.example
-├── .gitignore
-├── README.md
-│
-├── database/
-│   ├── init.sql
-│   └── seed.sql
-│
-├── backend/
-│   ├── Dockerfile
-│   ├── requirements.txt
-│   └── app/
-│       ├── main.py
-│       ├── config.py
-│       ├── database.py
-│       ├── models.py
-│       ├── routers/
-│       │   ├── auth.py
-│       │   ├── events.py
-│       │   ├── tickets.py
-│       │   ├── bookings.py
-│       │   └── simulation.py
-│       ├── services/
-│       └── utils/
-│
-├── frontend/
-│   ├── Dockerfile
-│   ├── package.json
-│   ├── index.html
-│   ├── nginx.conf
-│   └── src/
-│       ├── main.jsx
-│       ├── App.jsx
-│       ├── api.js
-│       ├── style.css
-│       ├── components/
-│       └── pages/
-│           ├── Home.jsx
-│           ├── Events.jsx
-│           ├── EventDetail.jsx
-│           ├── Checkout.jsx
-│           ├── MyTickets.jsx
-│           └── Login.jsx
-│
-├── monitoring/
-│   ├── prometheus.yml
-│   ├── alerts.yml
-│   └── alertmanager.yml
-│
-├── exporter/
-│   └── queries.yaml
-│
-├── grafana/
-│   └── provisioning/
-│       ├── datasources/
-│       └── dashboards/
-│
-├── testing/
-│   ├── load-test.js
-│   ├── stress-test.js
-│   ├── spike-test.js
-│   └── README.md
-│
-├── reports/
-│
-└── docs/
-    ├── architecture.md
-    ├── installation.md
-    ├── testing-scenarios.md
-    └── user-guide.md
-```
+### Purpose
 
-## 5. Requirements
+A simple event ticket reservation application used to generate database transactions and simulate real-world application workloads.
 
-Before running the application, make sure the following software is installed:
+### Features
 
-- Docker Desktop or Docker Engine.
-- Docker Compose.
-- Git (optional).
-- Minimum 8 GB RAM recommended.
-- Internet connection for downloading Docker images and AI models.
+- Create new events.
+- Edit existing events.
+- Delete events.
+- View available events.
+- Reserve tickets using customer name and email.
+- View reservations.
+- Cancel reservations.
+- Generate sample testing events.
+- Clean up testing data.
+- Display application/database connection status.
 
-For better performance when running Ollama, 12–16 GB RAM is recommended.
+### Application Architecture
 
-## 6. Installation
+    React Frontend
+         |
+         | HTTP API
+         v
+    FastAPI Backend
+         |
+         | SQLAlchemy
+         v
+    Neon PostgreSQL
 
-### Step 1: Clone Repository
+### Run the Application
 
-```bash
-git clone <repository-url>
-cd event-ticketing-ai-monitoring
-```
+Navigate to the ticket reservation directory:
 
-Alternatively, create the project directory manually and place the source files in their respective folders.
+    cd ticket-reservation
 
-### Step 2: Configure Environment Variables
+Build and start containers:
 
-Copy the example environment file.
+    docker compose up --build -d
 
-Windows PowerShell:
+Check container status:
 
-```powershell
-Copy-Item .env.example .env
-```
-
-Linux / macOS:
-
-```bash
-cp .env.example .env
-```
-
-Configure the following variables:
-
-```env
-TELEGRAM_TOKEN=
-TELEGRAM_CHAT_ID=
-```
-
-Telegram configuration is optional.
-
-### Step 3: Build Docker Images
-
-```bash
-docker compose build
-```
-
-### Step 4: Start All Services
-
-```bash
-docker compose up -d
-```
-
-### Step 5: Download AI Model
-
-```bash
-docker compose exec ollama ollama pull llama3.2
-```
-
-Wait until the model download is complete.
-
-### Step 6: Verify Containers
-
-```bash
-docker compose ps
-```
-
-## 7. Application Access
-
-Once all containers are running, access the services using the following URLs.
-
-| Service | URL | Credentials |
-|---|---|---|
-| Event Ticketing Website | http://localhost:3000 | Application |
-| Backend API | http://localhost:8000 | - |
-| API Documentation | http://localhost:8000/docs | - |
-| Grafana | http://localhost:3001 | admin / admin |
-| Prometheus | http://localhost:9090 | - |
-| Alertmanager | http://localhost:9093 | - |
-| PostgreSQL | localhost:5432 | admin / admin123 |
-| Ollama | http://localhost:11434 | - |
-
-**Security note:** Default credentials are for local development only. Change passwords and restrict exposed ports before deployment.
-
-## 8. Event Ticketing Application
-
-The application simulates a real-world online event ticketing platform.
-
-### 8.1 Event Discovery
-
-Users can discover events through the website.
-
-Available functionality:
-
-- Browse upcoming events.
-- Search events by name.
-- Filter events by category.
-- View event dates and locations.
-- View available ticket categories.
-- Explore event descriptions and details.
-
-Example event categories:
-
-| Category | Example |
-|---|---|
-| Music | Concerts and music festivals |
-| Technology | Tech conferences and seminars |
-| Sports | Sports competitions |
-| Education | Workshops and webinars |
-| Entertainment | Festivals and live performances |
-
-### 8.2 Event Details
-
-Each event contains information such as:
-
-- Event name.
-- Event description.
-- Event category.
-- Event date and time.
-- Venue and location.
-- Organizer information.
-- Available ticket categories.
-- Ticket prices.
-- Remaining ticket quantities.
-
-### 8.3 Ticket Booking
-
-Users can purchase tickets through the following workflow:
-
-1. Browse available events.
-2. Select an event.
-3. View event information.
-4. Select a ticket category.
-5. Choose the ticket quantity.
-6. Proceed to checkout.
-7. Confirm the booking.
-8. Receive a booking confirmation.
-9. View purchased tickets in the user's account.
-
-For the simulation, payment can use a mock payment process instead of a real payment gateway.
-
-### 8.4 Database Entities
-
-The PostgreSQL database contains the following primary entities:
-
-| Table | Description |
-|---|---|
-| users | Stores user account information |
-| events | Stores event information |
-| categories | Stores event categories |
-| venues | Stores event venue information |
-| ticket_types | Stores ticket categories and prices |
-| bookings | Stores ticket booking transactions |
-| booking_items | Stores tickets associated with each booking |
-| payments | Stores simulated payment transactions |
-
-The database should maintain ticket inventory consistency to prevent overselling when multiple users attempt to purchase tickets simultaneously.
-
-## 9. Database Simulation
-
-The system provides a simulation module for testing database performance under different event ticketing workloads.
-
-Available scenarios include:
-
-| Scenario | Description | Expected Impact |
-|---|---|---|
-| Slow Query | Simulates long-running event or booking queries | Increased query latency |
-| High Concurrency | Simulates many users accessing the platform simultaneously | Increased database connections |
-| Ticket Purchase Rush | Simulates simultaneous ticket booking requests | Increased transaction workload |
-| Lock Contention | Simulates competing transactions updating ticket inventory | Increased lock waits |
-| Connection Overload | Simulates excessive database connection demand | Connection pressure |
-| Event Discovery Traffic | Simulates many users browsing event listings | Increased read workload |
-| Load Testing | Simulates increasing application traffic | Increased database workload |
-
-### Run Slow Query Simulation
-
-```bash
-curl -X POST http://localhost:8000/api/simulate/slow-query \
--H "Content-Type: application/json" \
--d '{"seconds":10}'
-```
-
-The simulation executes a PostgreSQL sleep query for the specified duration.
-
-### Run Ticket Purchase Simulation
-
-```bash
-curl -X POST http://localhost:8000/api/simulate/ticket-purchase \
--H "Content-Type: application/json" \
--d '{"event_id":1,"quantity":1,"users":50}'
-```
-
-This endpoint represents a simulated ticket purchase workload. It should be implemented with controlled concurrency and transactional inventory validation.
-
-## 10. Database Monitoring
-
-Prometheus collects PostgreSQL and backend metrics.
-
-Grafana visualizes the collected metrics through monitoring dashboards.
-
-Recommended monitoring metrics:
-
-| Metric | Description |
-|---|---|
-| pg_up | PostgreSQL availability |
-| pg_stat_database_numbackends | Database connections |
-| pg_stat_database_xact_commit | Committed transactions |
-| pg_stat_activity_count | Active database activity |
-| event_slow_query_active | Custom slow query metric |
-| event_ticket_purchase_total | Total ticket purchase attempts |
-| event_booking_active | Active booking operations |
-| event_ticket_inventory | Available ticket inventory |
-| event_booking_failed_total | Failed booking transactions |
-
-Example Prometheus queries:
-
-```promql
-pg_up
-```
-
-```promql
-pg_stat_database_numbackends
-```
-
-```promql
-rate(pg_stat_database_xact_commit[1m])
-```
-
-```promql
-rate(event_ticket_purchase_total[1m])
-```
-
-```promql
-event_booking_active
-```
-
-Custom application metrics must be implemented and exposed by the backend before Prometheus can collect them.
-
-## 11. AI Agent
-
-The AI Agent is responsible for automated database investigation and diagnosis.
-
-Its primary purpose is to identify database performance issues that may affect the event ticketing platform.
-
-### Agent Workflow
-
-1. Prometheus detects a database performance issue.
-2. Alertmanager sends an alert through a webhook.
-3. The Python AI Agent receives the alert.
-4. The Agent retrieves PostgreSQL activity information.
-5. The Agent investigates database connections, active queries, transaction activity, and lock waits.
-6. Ollama analyzes the collected information.
-7. The Agent generates a diagnosis and recommendations.
-8. The incident report is saved.
-9. Telegram receives a notification if configured.
-
-### Example AI Diagnosis
-
-**Scenario:** High ticket purchase traffic.
-
-The system detects an increase in database connections and transaction activity during a popular event ticket launch.
-
-The AI Agent investigates the available database information.
-
-Possible diagnosis:
-
-- Incident summary: Increased database workload during ticket purchasing.
-- Detected condition: High transaction activity and database connection usage.
-- Possible root cause: Simultaneous booking requests competing for ticket inventory.
-- Performance impact: Increased booking response time and potential transaction delays.
-- Recommendations:
-  1. Review ticket inventory update queries.
-  2. Inspect transaction locking behavior.
-  3. Evaluate database connection pooling.
-  4. Analyze SQL execution plans.
-  5. Review database indexes.
-
-The Agent provides recommendations only. It does not automatically modify database configurations or terminate queries.
-
-## 12. Automated Incident Reports
-
-Incident reports are stored in the following directory:
-
-```text
-reports/
-```
-
-Example report:
-
-```text
-DATABASE INCIDENT REPORT
-
-Incident: High Ticket Purchase Traffic
-
-Application: Event Ticketing Platform
-
-Database: PostgreSQL
-
-Detected Condition:
-Increased database transaction activity
-during simultaneous ticket purchases.
-
-Investigation:
-Active database queries, transaction activity,
-database connections, and lock waits.
-
-AI Diagnosis:
-Possible database contention caused by
-concurrent ticket inventory updates.
-
-Performance Impact:
-Potentially increased booking response times
-and delayed transaction processing.
-
-Recommendations:
-1. Review ticket inventory update queries.
-2. Inspect transaction locking behavior.
-3. Evaluate connection pool configuration.
-4. Review database indexing strategy.
-5. Analyze SQL execution plans.
-
-Priority: Warning
-```
-
-The actual diagnosis depends on the database information available during investigation.
-
-## 13. Telegram Notification
-
-To enable Telegram notifications:
-
-1. Open Telegram.
-2. Find @BotFather.
-3. Create a Telegram bot.
-4. Obtain the bot token.
-5. Obtain your Telegram chat ID.
-6. Add both values to `.env`.
-
-Example:
-
-```env
-TELEGRAM_TOKEN=your_bot_token
-TELEGRAM_CHAT_ID=your_chat_id
-```
-
-Restart the backend:
-
-```bash
-docker compose up -d --build backend
-```
-
-The Agent can now send incident notifications to the configured Telegram chat.
-Check application logs:
-
-```bash
-docker compose logs -f
-```
-
-## 14. Load Testing with k6
-
-The project includes k6 test scripts to simulate realistic event ticketing traffic.
-
-Run the load testing profile:
-
-```bash
-docker compose --profile testing run --rm k6 \
-run /scripts/load-test.js
-```
-
-Testing scenarios:
-
-| Test | Objective |
-|---|---|
-| Event Discovery Load Test | Evaluate event browsing performance |
-| Ticket Purchase Load Test | Evaluate simultaneous booking transactions |
-| Stress Test | Evaluate behavior under increasing workload |
-| Spike Test | Evaluate sudden traffic increases during ticket launches |
-| Endurance Test | Evaluate performance stability over time |
-
-Performance indicators:
-
-- Average response time.
-- P95 latency.
-- Requests per second.
-- HTTP error rate.
-- Successful booking rate.
-- Failed booking rate.
-- Database connections.
-- CPU utilization.
-- Query execution time.
-- Ticket inventory consistency.
-
-### Example Realistic Testing Scenario
-
-**Popular Concert Ticket Launch**
-
-Simulate a situation where hundreds of users access the same event page and attempt to purchase tickets simultaneously.
-
-Expected observations:
-
-- Increased event page requests.
-- Increased database read activity.
-- Increased booking transactions.
-- Increased database connection usage.
-- Potential ticket inventory lock contention.
-- Possible increase in response times.
-
-The system should maintain correct ticket inventory and prevent overselling even under concurrent purchase requests.
-
-## 15. Testing End-to-End Workflow
-
-Use the following sequence to demonstrate the complete system.
-
-1. Start the Docker environment.
-2. Open the event ticketing website.
-3. Register or log in as a user.
-4. Browse available events.
-5. Open an event details page.
-6. Select a ticket category.
-7. Complete a simulated ticket purchase.
-8. Verify the booking confirmation.
-9. Run the ticket purchase simulation.
-10. Observe database metrics in Prometheus.
-11. Verify alerts in Alertmanager.
-12. Open Grafana and inspect database performance.
-13. Verify that the AI Agent receives the alert.
-14. Check the AI diagnosis.
-15. Verify the generated incident report.
-16. Check Telegram notifications if enabled.
-
-## 16. Docker Management Commands
-
-Start all services:
-
-```bash
-docker compose up -d
-```
-
-Stop all services:
-
-```bash
-docker compose down
-```
-
-Rebuild application:
-
-```bash
-docker compose up -d --build
-```
-
-View running containers:
-
-```bash
-docker compose ps
-```
+    docker compose ps
 
 View logs:
 
-```bash
-docker compose logs -f
-```
+    docker compose logs -f
 
-View backend logs:
+### Access
 
-```bash
-docker compose logs -f backend
-```
+| Service | URL |
+|---|---|
+| Frontend | http://localhost:5173 |
+| Backend | http://localhost:8000 |
+| Swagger API Docs | http://localhost:8000/docs |
 
-Restart a service:
+### Environment Configuration
 
-```bash
-docker compose restart backend
-```
+Create a `.env` file in the ticket-reservation directory.
 
-Remove containers and persistent volumes:
+    DATABASE_URL=your_neon_connection_string
 
-```bash
-docker compose down -v
-```
+Keep database credentials private and never commit `.env` to Git.
 
-**Warning:** Removing volumes deletes persistent database, Grafana, Prometheus, and Ollama data.
+## 6. Component 2: Database Monitoring Application
 
-## 17. Evaluation Criteria
+### Purpose
 
-This project is designed to address four main evaluation criteria.
+An independent application that monitors Neon PostgreSQL performance and detects database performance degradation.
 
-| No. | Evaluation Criteria | Implementation |
-|---|---|---|
-| 1 | Database instability simulation | Event ticketing application and simulation engine |
-| 2 | Database performance monitoring | Prometheus and Grafana |
-| 3 | Performance testing using open-source tools | Grafana k6 |
-| 4 | Automated Agent and reporting | Python Agent, Ollama, Telegram, and incident reports |
+### Main Responsibilities
 
-## 18. Future Improvements
+- Collect PostgreSQL metrics.
+- Store historical performance data.
+- Display monitoring information in a dashboard.
+- Detect abnormal database behavior.
+- Analyze detected anomalies using AI.
+- Generate incident reports.
+- Send email notifications.
+- Identify database recovery.
 
-Potential future enhancements include:
+### Required Metrics
 
-- Advanced anomaly detection.
-- Automated root cause analysis.
-- Query execution plan analysis.
-- Database index recommendations.
-- Deadlock detection.
-- Connection pool monitoring.
-- Real-time ticket availability monitoring.
-- Payment gateway integration.
-- QR-code-based e-tickets.
-- PDF incident report generation.
-- Incident history dashboard.
-- AI-assisted performance optimization.
-- Multi-database support.
+| Metric | Purpose |
+|---|---|
+| Active Connections | Monitor connection utilization |
+| Transaction Commits | Monitor transaction throughput |
+| Transaction Rollbacks | Identify failed transactions |
+| Query Execution Time | Identify slow queries |
+| Cache Hit Ratio | Evaluate cache efficiency |
+| Deadlocks | Detect transaction conflicts |
+| Lock Waits | Identify database contention |
+| Long-running Queries | Identify slow transactions |
+| Database Size | Monitor storage utilization |
+| Database Availability | Monitor connection health |
 
-## 19. Disclaimer
+### Monitoring Architecture
 
-This project is intended for educational, research, and proof-of-concept purposes.
+    Neon PostgreSQL
+         |
+         v
+    Metrics Collector
+         |
+         v
+    Metrics Storage
+         |
+         v
+    Monitoring Engine
+         |
+         v
+    AI Analysis Agent
+         |
+         v
+    Email Notifications
 
-Database simulations and load tests should be performed in an isolated development environment.
+### Run the Application
 
-Ticket purchase simulations should use mock payments and controlled test data.
+Navigate to the monitoring directory:
 
-Default passwords and exposed development ports must be secured before production deployment.
+    cd monitoring-app
 
-AI-generated diagnoses should be validated by a database administrator before implementing any database changes.
+Build and start containers:
+
+    docker compose up --build -d
+
+Check container status:
+
+    docker compose ps
+
+View logs:
+
+    docker compose logs -f
+
+### Environment Configuration
+
+Create a `.env` file inside monitoring-app.
+
+    DATABASE_URL=your_neon_connection_string
+
+    SMTP_HOST=your_smtp_host
+    SMTP_PORT=587
+    SMTP_USER=your_email
+    SMTP_PASSWORD=your_email_password
+    ALERT_EMAIL=recipient_email
+
+    AI_API_KEY=your_ai_api_key
+
+Use a dedicated read-only PostgreSQL account for monitoring wherever possible.
+
+### Important Notes
+
+- Monitoring must operate independently from the ticket application.
+- Initial metric collection interval: 10–15 seconds.
+- Use configurable thresholds.
+- Avoid expensive monitoring queries.
+- Implement alert deduplication and cooldown periods.
+- AI analysis must distinguish measured facts from hypotheses.
+
+## 7. Component 3: Apache JMeter Testing
+
+### Purpose
+
+Generate concurrent HTTP requests against the Ticket Reservation API to evaluate application and database performance.
+
+### Testing Scenarios
+
+| Scenario | Virtual Users | Duration |
+|---|---:|---|
+| Baseline | 10 | 5 minutes |
+| Moderate Load | 50 | 10 minutes |
+| High Concurrency | 100 | 10 minutes |
+| Recovery | 10 | 5 minutes |
+
+These are initial test configurations. Coordinate load limits before execution against the shared Neon database.
+
+### Metrics to Record
+
+- Average response time.
+- Median response time.
+- P90 response time.
+- P95 response time.
+- P99 response time.
+- HTTP throughput.
+- Error rate.
+- Active virtual users.
+- Connection time.
+
+### Expected Results
+
+Store test results in the following directory:
+
+    jmeter-testing/
+    |
+    +-- test-plans/
+    |   +-- baseline.jmx
+    |   +-- moderate-load.jmx
+    |   +-- high-concurrency.jmx
+    |   +-- recovery.jmx
+    |
+    +-- results/
+        +-- baseline.jtl
+        +-- moderate-load.jtl
+        +-- high-concurrency.jtl
+        +-- recovery.jtl
+
+Generate HTML reports for each test scenario.
+
+## 8. Docker Deployment Architecture
+
+The project uses two independent Docker Compose deployments.
+
+### Ticket Reservation
+
+    ticket-reservation/
+        |
+        +-- docker-compose.yml
+                |
+                +-- Frontend Container
+                |
+                +-- Backend Container
+                        |
+                        v
+                  Neon PostgreSQL
+
+### Monitoring Application
+
+    monitoring-app/
+        |
+        +-- docker-compose.yml
+                |
+                +-- Collector Container
+                |
+                +-- Monitoring Backend
+                |
+                +-- Metrics Storage
+                |
+                +-- Frontend Container
+                |
+                +-- AI Agent
+                |
+                +-- Notification Service
+
+Both applications connect independently to Neon PostgreSQL.
+
+JMeter communicates with the Ticket Reservation API through HTTP.
+
+## 9. Running the Complete Project
+
+### Step 1: Start Ticket Reservation
+
+    cd ticket-reservation
+    docker compose up --build -d
+
+### Step 2: Start Monitoring
+
+Open another terminal:
+
+    cd monitoring-app
+    docker compose up --build -d
+
+### Step 3: Prepare Testing Data
+
+Use the Ticket Reservation interface to generate sample events.
+
+Verify that sufficient ticket capacity is available.
+
+### Step 4: Start Monitoring
+
+Confirm that:
+
+- Neon PostgreSQL connection is successful.
+- Metrics are being collected.
+- Dashboard is receiving metrics.
+- Email notification configuration is working.
+
+### Step 5: Execute JMeter Tests
+
+Run the baseline, moderate-load, and high-concurrency scenarios.
+
+Record test start and end timestamps in UTC.
+
+### Step 6: Analyze Results
+
+Compare JMeter results with database monitoring metrics.
+
+Evaluate:
+
+- Response time changes.
+- Transaction throughput.
+- Connection utilization.
+- Lock contention.
+- Query performance.
+- Error rates.
+- Database recovery.
+
+## 10. Team Responsibilities
+
+| Team | Responsibilities |
+|---|---|
+| Ticket App Team | Maintain the reservation application and API |
+| Monitoring Team | Develop metrics collector, dashboard, AI analysis, and email alerts |
+| JMeter Team | Develop test plans, execute workloads, and report results |
+
+### Integration Requirements
+
+All teams must coordinate testing schedules.
+
+The Monitoring Team must monitor the same Neon database used by the Ticket Reservation Application.
+
+The JMeter Team must provide timestamps and performance reports.
+
+Use UTC timestamps to correlate database metrics and load-testing results.
+
+## 11. Project Success Criteria
+
+The project is considered successful when:
+
+1. The Ticket Reservation Application operates correctly.
+2. JMeter can generate concurrent reservation transactions.
+3. Neon PostgreSQL metrics are collected automatically.
+4. Database performance anomalies can be detected.
+5. The monitoring dashboard displays historical and current metrics.
+6. AI generates useful incident analysis.
+7. Email notifications are delivered.
+8. Database recovery can be identified.
+9. Monitoring operates independently from the ticket application.
+
+## 12. Important Considerations
+
+- Never expose database credentials in source code.
+- Do not run cleanup while JMeter tests are active.
+- Use dedicated testing data.
+- Prefer read-only monitoring credentials.
+- Avoid uncontrolled workloads against Neon.
+- Preserve JMeter results for comparison.
+- Keep Docker Compose deployments independent.
+- Verify API schemas before changing frontend or backend integrations.
 
 ---
 
-## License
+Project: Database Performance Degradation Monitoring
 
-MIT License (subject to the project's chosen licensing terms).
+Database: Neon PostgreSQL
 
-## Author
+Application: Ticket Reservation
 
-Developed as an academic and technical project for intelligent database performance monitoring and automated diagnosis in an online event ticketing platform.
+Monitoring: Independent Docker Compose Deployment
+
+Load Testing: Apache JMeter

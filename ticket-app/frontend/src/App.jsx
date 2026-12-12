@@ -1,244 +1,203 @@
-import { useEffect, useState } from "react";
-import {
-  CalendarDays,
-  MapPin,
-  Ticket,
-  X,
-  LoaderCircle,
-  CheckCircle2,
-} from "lucide-react";
 
-import { getEvents, createReservation } from "./api";
+import { useCallback, useEffect, useState } from "react";
+import { api } from "./services/api";
 
-export default function App() {
+import EventForm from "./components/EventForm";
+import EventList from "./components/EventList";
+import ReservationForm from "./components/ReservationForm";
+import ReservationList from "./components/ReservationList";
+import TestingPanel from "./components/TestingPanel";
+
+function App() {
   const [events, setEvents] = useState([]);
-  const [selected, setSelected] = useState(null);
-  const [ticketType, setTicketType] = useState("");
-  const [quantity, setQuantity] = useState(1);
-  const [customerName, setCustomerName] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState(null);
+  const [reservations, setReservations] = useState([]);
+  const [editingEvent, setEditingEvent] = useState(null);
+  const [health, setHealth] = useState("checking");
+  const [loading, setLoading] = useState(true);
+  const [notification, setNotification] = useState(null);
 
-  async function loadEvents() {
+  const refreshData = useCallback(async () => {
     try {
-      setEvents(await getEvents());
-    } catch {
-      setError("Unable to connect to the reservation service.");
-    }
-  }
+      const [eventData, reservationData] = await Promise.all([
+        api.getEvents(),
+        api.getReservations(),
+      ]);
 
-  useEffect(() => {
-    loadEvents();
-  }, []);
-
-  async function handleReservation(e) {
-    e.preventDefault();
-    setLoading(true);
-    setError("");
-
-    try {
-      const result = await createReservation({
-        customer_name: customerName,
-        customer_email: customerEmail,
-        ticket_type_id: Number(ticketType),
-        quantity: Number(quantity),
-      });
-
-      setSuccess(result);
-      setSelected(null);
-      setCustomerName("");
-      setCustomerEmail("");
-      setQuantity(1);
-      await loadEvents();
-    } catch (err) {
-      setError(err.message);
+      setEvents(eventData);
+      setReservations(reservationData);
+      setHealth("connected");
+    } catch (error) {
+      setHealth("disconnected");
+      throw error;
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  const money = (value) =>
-    new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0,
-    }).format(value);
+  const notify = (message, type = "success") => {
+    setNotification({ message, type });
+    setTimeout(() => setNotification(null), 4000);
+  };
+
+  useEffect(() => {
+    refreshData().catch(() => {
+      notify("Unable to connect to the backend.", "error");
+    });
+  }, [refreshData]);
+
+  const handleSaveEvent = async (data) => {
+    try {
+      if (editingEvent) {
+        await api.updateEvent(editingEvent.id, data);
+        notify("Event updated successfully.");
+      } else {
+        await api.createEvent(data);
+        notify("Event created successfully.");
+      }
+
+      setEditingEvent(null);
+      await refreshData();
+    } catch (error) {
+      notify(error.message, "error");
+    }
+  };
+
+  const handleDeleteEvent = async (id) => {
+    if (!window.confirm("Delete or archive this event?")) return;
+
+    try {
+      const result = await api.deleteEvent(id);
+      notify(result.message);
+      await refreshData();
+    } catch (error) {
+      notify(error.message, "error");
+    }
+  };
+
+  const handleReservation = async (data) => {
+    try {
+      await api.createReservation(data);
+      notify("Reservation successful.");
+      await refreshData();
+    } catch (error) {
+      notify(error.message, "error");
+      throw error;
+    }
+  };
+
+  const handleCancelReservation = async (id) => {
+    if (!window.confirm("Cancel this reservation?")) return;
+
+    try {
+      const result = await api.cancelReservation(id);
+      notify(result.message);
+      await refreshData();
+    } catch (error) {
+      notify(error.message, "error");
+    }
+  };
+
+  const activeEvents = events.filter(
+    (event) => event.status === "published"
+  );
+
+  const totalReservations = reservations.filter(
+    (reservation) => reservation.status === "confirmed"
+  ).length;
+
+  const totalTickets = reservations
+    .filter((reservation) => reservation.status === "confirmed")
+    .reduce((sum, reservation) => sum + reservation.ticket_quantity, 0);
 
   return (
-    <main className="page">
-      <nav className="navbar">
-        <div className="brand">
-          <Ticket size={25} />
-          <span>EVENTORA</span>
+    <div className="app">
+      <header className="topbar">
+        <div>
+          <h1>Ticket Reservation</h1>
+          <p>Event management and reservation testing platform</p>
         </div>
-        <span className="nav-label">EVENT RESERVATION</span>
-      </nav>
 
-      <section className="hero">
-        <p className="eyebrow">YOUR NEXT EXPERIENCE STARTS HERE</p>
-        <h1>Discover events.<br />Make memories.</h1>
-        <p>
-          Find your next event and reserve your tickets
-          in just a few steps.
-        </p>
-      </section>
+        <div className={`connection ${health}`}>
+          <span className="status-dot"></span>
+          Database: {health}
+        </div>
+      </header>
 
-      <section className="events-section">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">EXPLORE</p>
-            <h2>Upcoming events</h2>
+      <main className="container">
+        {notification && (
+          <div className={`notification ${notification.type}`}>
+            {notification.message}
           </div>
-          <span>{events.length} events</span>
-        </div>
+        )}
 
-        <div className="event-grid">
-          {events.map((event) => (
-            <article className="event-card" key={event.id}>
-              <div className="event-cover">
-                <span className="event-tag">LIVE EVENT</span>
-                <Ticket size={48} />
-              </div>
-
-              <div className="event-content">
-                <h3>{event.name}</h3>
-                <p className="event-description">
-                  {event.description}
-                </p>
-
-                <div className="event-meta">
-                  <span>
-                    <CalendarDays size={16} />
-                    {new Date(event.event_date).toLocaleString("id-ID")}
-                  </span>
-                  <span>
-                    <MapPin size={16} />
-                    {event.location}
-                  </span>
-                </div>
-
-                <div className="event-footer">
-                  <div>
-                    <small>Starting from</small>
-                    <strong>
-                      {event.ticket_types.length
-                        ? money(Math.min(
-                            ...event.ticket_types.map(t => Number(t.price))
-                          ))
-                        : "Unavailable"}
-                    </strong>
-                  </div>
-
-                  <button
-                    disabled={!event.ticket_types.some(t => t.available > 0)}
-                    onClick={() => {
-                      setSelected(event);
-                      setTicketType(
-                        String(
-                          event.ticket_types.find(t => t.available > 0)?.id || ""
-                        )
-                      );
-                      setError("");
-                    }}
-                  >
-                    Reserve
-                  </button>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {error && <div className="error">{error}</div>}
-
-      {success && (
-        <div className="success">
-          <CheckCircle2 size={22} />
-          <div>
-            <strong>Reservation confirmed!</strong>
-            <p>Code: {success.reservation_code}</p>
-            <p>Total: {money(success.total_amount)}</p>
+        <section className="stats-grid">
+          <div className="stat-card">
+            <span>Total Events</span>
+            <strong>{events.length}</strong>
           </div>
-          <button onClick={() => setSuccess(null)}>Close</button>
-        </div>
-      )}
 
-      {selected && (
-        <div className="modal-backdrop">
-          <form className="modal" onSubmit={handleReservation}>
-            <button
-              type="button"
-              className="close-button"
-              onClick={() => setSelected(null)}
-            >
-              <X />
-            </button>
+          <div className="stat-card">
+            <span>Published Events</span>
+            <strong>{activeEvents.length}</strong>
+          </div>
 
-            <p className="eyebrow">RESERVE YOUR TICKET</p>
-            <h2>{selected.name}</h2>
+          <div className="stat-card">
+            <span>Confirmed Reservations</span>
+            <strong>{totalReservations}</strong>
+          </div>
 
-            <label>Full name</label>
-            <input
-              required
-              minLength={2}
-              maxLength={150}
-              value={customerName}
-              onChange={e => setCustomerName(e.target.value)}
-              placeholder="Your full name"
-            />
+          <div className="stat-card">
+            <span>Reserved Tickets</span>
+            <strong>{totalTickets}</strong>
+          </div>
+        </section>
 
-            <label>Email address</label>
-            <input
-              required
-              type="email"
-              maxLength={255}
-              value={customerEmail}
-              onChange={e => setCustomerEmail(e.target.value)}
-              placeholder="you@example.com"
-            />
+        {loading ? (
+          <div className="loading">Loading application data...</div>
+        ) : (
+          <>
+            <section className="panel">
+              <EventForm
+                editingEvent={editingEvent}
+                onSave={handleSaveEvent}
+                onCancel={() => setEditingEvent(null)}
+              />
+            </section>
 
-            <label>Ticket type</label>
-            <select
-              required
-              value={ticketType}
-              onChange={e => setTicketType(e.target.value)}
-            >
-              {selected.ticket_types
-                .filter(t => t.available > 0)
-                .map(t => (
-                  <option value={t.id} key={t.id}>
-                    {t.name} — {money(t.price)} ({t.available} left)
-                  </option>
-                ))}
-            </select>
+            <section className="panel">
+              <EventList
+                events={events}
+                onEdit={setEditingEvent}
+                onDelete={handleDeleteEvent}
+              />
+            </section>
 
-            <label>Quantity</label>
-            <input
-              type="number"
-              min="1"
-              max="10"
-              required
-              value={quantity}
-              onChange={e => setQuantity(e.target.value)}
-            />
+            <section className="panel">
+              <ReservationForm
+                events={activeEvents}
+                onSubmit={handleReservation}
+              />
+            </section>
 
-            <button
-              className="submit-button"
-              disabled={loading || !ticketType}
-              type="submit"
-            >
-              {loading ? (
-                <LoaderCircle className="spin" />
-              ) : (
-                "Confirm reservation"
-              )}
-            </button>
-          </form>
-        </div>
-      )}
-    </main>
+            <section className="panel">
+              <ReservationList
+                reservations={reservations}
+                onCancel={handleCancelReservation}
+              />
+            </section>
+
+            <section className="panel">
+              <TestingPanel onRefresh={refreshData} notify={notify} />
+            </section>
+          </>
+        )}
+
+        <footer>
+          Ticket Reservation App · Phase 1.1 · React + FastAPI + Neon
+        </footer>
+      </main>
+    </div>
   );
 }
+
+export default App;
