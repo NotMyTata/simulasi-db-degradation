@@ -1,0 +1,3 @@
+skenario,mulai_utc,selesai_utc,file_jtl,laporan_html,opsi
+baseline,2026-12-13T22:20:33Z,2026-12-13T22:21:05Z,results/baseline_20261213-222033.jtl,reports/baseline_20261213-222033/index.html,-Jusers=2 -Jduration=30 -Jport=18080
+baseline,2026-12-13T22:29:08Z,2026-12-13T22:34:10Z,results/baseline_20261213-222908.jtl,reports/baseline_20261213-222908/index.html,-Jport=18080
