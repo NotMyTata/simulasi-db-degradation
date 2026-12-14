@@ -8,7 +8,7 @@ DATABASE_URL = os.environ["DATABASE_URL"]
 
 engine = create_engine(
     DATABASE_URL,
-    pool_size=2,
+    pool_size=20,
     max_overflow=0,
     pool_timeout=10,
     pool_recycle=1800,
