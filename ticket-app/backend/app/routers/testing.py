@@ -1,8 +1,7 @@
-
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import delete, select, func
 
 from app.database import get_db
@@ -26,9 +25,9 @@ def ensure_testing_enabled():
 
 
 @router.post("/generate-events", status_code=201)
-def generate_events(
+async def generate_events(
     payload: BulkEventRequest,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     ensure_testing_enabled()
 
@@ -52,7 +51,7 @@ def generate_events(
 
     try:
         db.add_all(events)
-        db.commit()
+        await db.commit()
 
         return {
             "message": "Sample events generated",
@@ -60,13 +59,13 @@ def generate_events(
         }
 
     except Exception:
-        db.rollback()
+        await db.rollback()
         raise
 
 
 @router.delete("/cleanup")
-def cleanup_test_data(
-    db: Session = Depends(get_db),
+async def cleanup_test_data(
+    db: AsyncSession = Depends(get_db),
 ):
     ensure_testing_enabled()
 
@@ -75,19 +74,19 @@ def cleanup_test_data(
             Event.is_test_data.is_(True)
         )
 
-        deleted_reservations = db.execute(
+        deleted_reservations = await db.execute(
             delete(Reservation).where(
                 Reservation.event_id.in_(test_event_ids)
             )
         )
 
-        deleted_events = db.execute(
+        deleted_events = await db.execute(
             delete(Event).where(
                 Event.is_test_data.is_(True)
             )
         )
 
-        db.commit()
+        await db.commit()
 
         return {
             "message": "Test data cleaned successfully",
@@ -96,30 +95,31 @@ def cleanup_test_data(
         }
 
     except Exception:
-        db.rollback()
+        await db.rollback()
         raise
 
 
 @router.get("/summary")
-def testing_summary(
-    db: Session = Depends(get_db),
+async def testing_summary(
+    db: AsyncSession = Depends(get_db),
 ):
     ensure_testing_enabled()
 
-    events = (
-        db.query(func.count(Event.id))
-        .filter(Event.is_test_data.is_(True))
-        .scalar()
-    )
+    events = (await db.execute(
+        select(func.count(Event.id)).where(
+            Event.is_test_data.is_(True)
+        )
+    )).scalar()
 
-    reservations = (
-        db.query(func.count(Reservation.id))
-        .join(Event, Reservation.event_id == Event.id)
-        .filter(Event.is_test_data.is_(True))
-        .scalar()
-    )
+    reservations = (await db.execute(
+        select(func.count(Reservation.id)).join(
+            Event, Reservation.event_id == Event.id
+        ).where(
+            Event.is_test_data.is_(True)
+        )
+    )).scalar()
 
     return {
         "test_events": events,
         "test_reservations": reservations,
-    }
+    }   

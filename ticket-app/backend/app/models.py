@@ -40,7 +40,7 @@ class Event(Base):
     id = Column(
         Integer,
         primary_key=True,
-        index=True,
+        # index=True,
     )
 
     name = Column(
@@ -97,10 +97,10 @@ class Event(Base):
         onupdate=func.now(),
     )
 
-    reservations = relationship(
-        "Reservation",
-        back_populates="event",
-    )
+    # reservations = relationship(
+    #     "Reservation",
+    #     back_populates="event",
+    # )
 
 
 class Reservation(Base):
@@ -115,23 +115,23 @@ class Reservation(Base):
             "status IN ('confirmed', 'cancelled')",
             name="check_reservation_status",
         ),
-        Index("ix_reservations_event_id", "event_id"),
-        Index("ix_reservations_email", "customer_email"),
-        Index("ix_reservations_created_at", "created_at"),
+        # Index("ix_reservations_event_id", "event_id"),
+        # Index("ix_reservations_email", "customer_email"),
+        # Index("ix_reservations_created_at", "created_at"),
     )
 
     id = Column(
         Integer,
         primary_key=True,
-        index=True,
+        # index=True,
     )
 
     event_id = Column(
         Integer,
-        ForeignKey(
-            "events.id",
-            ondelete="RESTRICT",
-        ),
+        # ForeignKey(
+        #     "events.id",
+        #     ondelete="RESTRICT",
+        # ),
         nullable=False,
     )
 
@@ -168,7 +168,13 @@ class Reservation(Base):
         server_default=func.now(),
     )
 
-    event = relationship(
-        "Event",
-        back_populates="reservations",
+    # event = relationship(
+    #     "Event",
+    #     back_populates="reservations",
+    # )
+
+    idempotency_key = Column(
+        String(64),
+        nullable=False,
+        unique=True,
     )

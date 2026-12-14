@@ -16,13 +16,10 @@ from app.routers import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Convenient for the initial demonstration version.
-    # Use Alembic migrations for subsequent schema changes.
-    Base.metadata.create_all(bind=engine)
-
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
     yield
-
-    engine.dispose()
+    await engine.dispose()
 
 
 app = FastAPI(
@@ -51,7 +48,7 @@ app.include_router(testing.router)
 
 
 @app.get("/")
-def root():
+async def root():
     return {
         "application": "Ticket Reservation API",
         "version": "1.1.0",
@@ -60,25 +57,16 @@ def root():
 
 
 @app.get("/api/health")
-def health():
+async def health():
     from sqlalchemy import text
+    from fastapi.responses import JSONResponse
 
     try:
-        with engine.connect() as connection:
-            connection.execute(text("SELECT 1"))
-
-        return {
-            "status": "healthy",
-            "database": "connected",
-        }
-
+        async with engine.connect() as connection:
+            await connection.execute(text("SELECT 1"))
+        return {"status": "healthy", "database": "connected"}
     except Exception:
-        from fastapi.responses import JSONResponse
-
         return JSONResponse(
             status_code=503,
-            content={
-                "status": "unhealthy",
-                "database": "unavailable",
-            },
+            content={"status": "unhealthy", "database": "unavailable"},
         )

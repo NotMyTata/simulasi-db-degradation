@@ -40,6 +40,7 @@ class ReservationCreate(BaseModel):
     customer_name: str = Field(min_length=2, max_length=255)
     customer_email: EmailStr
     ticket_quantity: int = Field(gt=0, le=20)
+    idempotency_key: str = Field(default="", max_length=64)
 
 
 class ReservationResponse(BaseModel):
