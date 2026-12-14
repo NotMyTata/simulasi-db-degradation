@@ -1,3 +1,6 @@
 skenario,mulai_utc,selesai_utc,file_jtl,laporan_html,opsi
 baseline,2026-12-13T22:20:33Z,2026-12-13T22:21:05Z,results/baseline_20261213-222033.jtl,reports/baseline_20261213-222033/index.html,-Jusers=2 -Jduration=30 -Jport=18080
 baseline,2026-12-13T22:29:08Z,2026-12-13T22:34:10Z,results/baseline_20261213-222908.jtl,reports/baseline_20261213-222908/index.html,-Jport=18080
+high-concurrency,2026-12-14T04:59:17Z,2026-12-14T05:02:52Z,results/high-concurrency_20261214-045917.jtl,reports/high-concurrency_20261214-045917/index.html,-Jport=18080 -Jusers=100 -Jrampup=30 -Jduration=180
+high-concurrency,2026-12-14T05:09:28Z,2026-12-14T05:12:30Z,results/high-concurrency_20261214-050928.jtl,reports/high-concurrency_20261214-050928/index.html,-Jport=18080 -Jusers=50 -Jrampup=30 -Jduration=180 -Jprefix=TST-S50
+high-concurrency,2026-12-14T05:17:33Z,2026-12-14T05:20:41Z,results/high-concurrency_20261214-051733.jtl,reports/high-concurrency_20261214-051733/index.html,-Jport=18080 -Jusers=75 -Jrampup=30 -Jduration=180 -Jprefix=TST-S75
