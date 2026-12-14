@@ -16,98 +16,102 @@ logger = logging.getLogger("detection-engine")
 
 SEVERITY_RANK = {"INFO": 1, "WARNING": 2, "CRITICAL": 3}
 
-DEFAULT_THRESHOLDS: list[dict[str, Any]] = [
-    {
-        "metric_name": "active_connections",
-        "display_name": "Active Connections",
-        "unit": "conns",
-        "operator": "gte",
-        "warning_threshold": 15.0,
-        "critical_threshold": 25.0,
-        "enabled": True,
-        "description": "Active client queries in pg_stat_activity.",
-    },
-    {
-        "metric_name": "query_exec_time_ms",
-        "display_name": "Query Execution Time",
-        "unit": "ms",
-        "operator": "gte",
-        "warning_threshold": 250.0,
-        "critical_threshold": 1000.0,
-        "enabled": True,
-        "description": "Mean query execution time from pg_stat_statements or active query fallback.",
-    },
-    {
-        "metric_name": "probe_latency_ms",
-        "display_name": "Probe Latency (SELECT 1)",
-        "unit": "ms",
-        "operator": "gte",
-        "warning_threshold": 300.0,
-        "critical_threshold": 1000.0,
-        "enabled": True,
-        "description": "Round-trip health probe query latency to Neon PostgreSQL.",
-    },
-    {
-        "metric_name": "rollback_ratio_pct",
-        "display_name": "Transaction Rollback Ratio",
-        "unit": "%",
-        "operator": "gte",
-        "warning_threshold": 15.0,
-        "critical_threshold": 35.0,
-        "enabled": True,
-        "description": "Percentage of rolled-back transactions in the collection interval.",
-    },
-    {
-        "metric_name": "cache_hit_ratio",
-        "display_name": "Cache Hit Ratio",
-        "unit": "%",
-        "operator": "lte",
-        "warning_threshold": 95.0,
-        "critical_threshold": 88.0,
-        "enabled": True,
-        "description": "PostgreSQL buffer cache hit percentage from pg_stat_database.",
-    },
-    {
-        "metric_name": "deadlocks_delta",
-        "display_name": "Deadlocks (Interval)",
-        "unit": "count",
-        "operator": "gte",
-        "warning_threshold": 1.0,
-        "critical_threshold": 3.0,
-        "enabled": True,
-        "description": "New deadlocks detected since previous snapshot.",
-    },
-    {
-        "metric_name": "lock_waits",
-        "display_name": "Lock Waits",
-        "unit": "locks",
-        "operator": "gte",
-        "warning_threshold": 3.0,
-        "critical_threshold": 8.0,
-        "enabled": True,
-        "description": "Ungranted locks or sessions waiting on locks.",
-    },
-    {
-        "metric_name": "long_running_queries",
-        "display_name": "Long-running Queries",
-        "unit": "queries",
-        "operator": "gte",
-        "warning_threshold": 2.0,
-        "critical_threshold": 5.0,
-        "enabled": True,
-        "description": "Active queries exceeding the long-running duration threshold.",
-    },
-    {
-        "metric_name": "database_size_mb",
-        "display_name": "Database Size",
-        "unit": "MB",
-        "operator": "gte",
-        "warning_threshold": 450.0,
-        "critical_threshold": 490.0,
-        "enabled": True,
-        "description": "Total Neon PostgreSQL database storage size.",
-    },
-]
+def get_default_thresholds() -> list[dict[str, Any]]:
+    return [
+        {
+            "metric_name": "active_connections",
+            "display_name": "Active Connections",
+            "unit": "conns",
+            "operator": "gte",
+            "warning_threshold": settings.threshold_active_connections_warn,
+            "critical_threshold": settings.threshold_active_connections_crit,
+            "enabled": True,
+            "description": "Active client queries in pg_stat_activity.",
+        },
+        {
+            "metric_name": "query_exec_time_ms",
+            "display_name": "Query Execution Time",
+            "unit": "ms",
+            "operator": "gte",
+            "warning_threshold": settings.threshold_query_exec_time_warn_ms,
+            "critical_threshold": settings.threshold_query_exec_time_crit_ms,
+            "enabled": True,
+            "description": "Mean query execution time from pg_stat_statements or active query fallback.",
+        },
+        {
+            "metric_name": "probe_latency_ms",
+            "display_name": "Probe Latency (SELECT 1)",
+            "unit": "ms",
+            "operator": "gte",
+            "warning_threshold": settings.threshold_probe_latency_warn_ms,
+            "critical_threshold": settings.threshold_probe_latency_crit_ms,
+            "enabled": True,
+            "description": "Round-trip health probe query latency to Neon PostgreSQL.",
+        },
+        {
+            "metric_name": "rollback_ratio_pct",
+            "display_name": "Transaction Rollback Ratio",
+            "unit": "%",
+            "operator": "gte",
+            "warning_threshold": settings.threshold_rollback_ratio_warn_pct,
+            "critical_threshold": settings.threshold_rollback_ratio_crit_pct,
+            "enabled": True,
+            "description": "Percentage of rolled-back transactions in the collection interval.",
+        },
+        {
+            "metric_name": "cache_hit_ratio",
+            "display_name": "Cache Hit Ratio",
+            "unit": "%",
+            "operator": "lte",
+            "warning_threshold": settings.threshold_cache_hit_ratio_warn_pct,
+            "critical_threshold": settings.threshold_cache_hit_ratio_crit_pct,
+            "enabled": True,
+            "description": "PostgreSQL buffer cache hit percentage from pg_stat_database.",
+        },
+        {
+            "metric_name": "deadlocks_delta",
+            "display_name": "Deadlocks (Interval)",
+            "unit": "count",
+            "operator": "gte",
+            "warning_threshold": settings.threshold_deadlocks_warn,
+            "critical_threshold": settings.threshold_deadlocks_crit,
+            "enabled": True,
+            "description": "New deadlocks detected since previous snapshot.",
+        },
+        {
+            "metric_name": "lock_waits",
+            "display_name": "Lock Waits",
+            "unit": "locks",
+            "operator": "gte",
+            "warning_threshold": settings.threshold_lock_waits_warn,
+            "critical_threshold": settings.threshold_lock_waits_crit,
+            "enabled": True,
+            "description": "Ungranted locks or sessions waiting on locks.",
+        },
+        {
+            "metric_name": "long_running_queries",
+            "display_name": "Long-running Queries",
+            "unit": "queries",
+            "operator": "gte",
+            "warning_threshold": settings.threshold_long_running_queries_warn,
+            "critical_threshold": settings.threshold_long_running_queries_crit,
+            "enabled": True,
+            "description": "Active queries exceeding the long-running duration threshold.",
+        },
+        {
+            "metric_name": "database_size_mb",
+            "display_name": "Database Size",
+            "unit": "MB",
+            "operator": "gte",
+            "warning_threshold": settings.threshold_database_size_warn_mb,
+            "critical_threshold": settings.threshold_database_size_crit_mb,
+            "enabled": True,
+            "description": "Total Neon PostgreSQL database storage size.",
+        },
+    ]
+
+
+DEFAULT_THRESHOLDS: list[dict[str, Any]] = get_default_thresholds()
 
 METRIC_TO_CATEGORY = {
     "active_connections": "CONNECTION_SATURATION",
@@ -133,14 +137,27 @@ def ensure_utc(dt: datetime | None) -> datetime | None:
 
 
 def seed_defaults(db: Session) -> None:
-    existing_names = {
-        row[0] for row in db.execute(select(ThresholdConfig.metric_name)).all()
+    existing_rules = {
+        r.metric_name: r
+        for r in db.execute(select(ThresholdConfig)).scalars().all()
     }
-    created = False
-    for item in DEFAULT_THRESHOLDS:
-        if item["metric_name"] not in existing_names:
+    changed = False
+    for item in get_default_thresholds():
+        name = item["metric_name"]
+        if name not in existing_rules:
             db.add(ThresholdConfig(**item))
-            created = True
+            changed = True
+
+    # Upgrade legacy latency defaults (250 ms / 300 ms) on existing volumes to 500 ms
+    legacy_warn_upgrades = {
+        "query_exec_time_ms": (250.0, settings.threshold_query_exec_time_warn_ms),
+        "probe_latency_ms": (300.0, settings.threshold_probe_latency_warn_ms),
+    }
+    for metric_name, (old_warn, new_warn) in legacy_warn_upgrades.items():
+        rule = existing_rules.get(metric_name)
+        if rule is not None and rule.warning_threshold == old_warn and new_warn != old_warn:
+            rule.warning_threshold = new_warn
+            changed = True
 
     engine_row = db.execute(select(EngineSettings)).scalar_one_or_none()
     if engine_row is None:
@@ -151,9 +168,9 @@ def seed_defaults(db: Session) -> None:
                 recovery_consecutive_samples=settings.recovery_consecutive_samples,
             )
         )
-        created = True
+        changed = True
 
-    if created:
+    if changed:
         db.commit()
 
 
@@ -348,12 +365,15 @@ def process_snapshot(db: Session, payload: MetricIngestRequest) -> dict[str, Any
         # 2. Baseline drift correlation (if enough healthy samples exist)
         flagged_names = {m["metric"] for m in abnormal}
         if baseline_count >= 5:
+            q_rule = rules_by_metric.get("query_exec_time_ms")
             base_exec = baselines.get("query_exec_time_ms", 0.0)
             if (
-                "query_exec_time_ms" not in flagged_names
+                (q_rule is None or q_rule.enabled)
+                and "query_exec_time_ms" not in flagged_names
                 and base_exec > 0
-                and payload.query_exec_time_ms >= max(100.0, base_exec * 2.5)
+                and payload.query_exec_time_ms >= max(300.0, base_exec * 2.5)
             ):
+                drift_thresh = round(max(300.0, base_exec * 2.5), 1)
                 abnormal.append(
                     {
                         "metric": "query_exec_time_ms",
@@ -361,7 +381,7 @@ def process_snapshot(db: Session, payload: MetricIngestRequest) -> dict[str, Any
                         "unit": "ms",
                         "current_value": round(payload.query_exec_time_ms, 3),
                         "baseline_value": base_exec,
-                        "threshold": f">= 2.5x baseline ({round(base_exec * 2.5, 1)}ms)",
+                        "threshold": f">= 2.5x baseline ({drift_thresh}ms)",
                         "severity": "INFO",
                         "reason": f"Query execution time rose to {payload.query_exec_time_ms:.1f}ms vs baseline {base_exec:.1f}ms.",
                     }
