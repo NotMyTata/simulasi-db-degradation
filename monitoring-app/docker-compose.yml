@@ -1,0 +1,123 @@
+services:
+  metrics-db:
+    image: postgres:16-alpine
+    container_name: monitoring-metrics-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${METRICS_DB_USER:-monitor}
+      POSTGRES_PASSWORD: ${METRICS_DB_PASSWORD:-monitor_secret}
+      POSTGRES_DB: ${METRICS_DB_NAME:-monitoring}
+    volumes:
+      - metrics_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${METRICS_DB_USER:-monitor} -d ${METRICS_DB_NAME:-monitoring}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - monitoring-net
+
+  ai-agent:
+    build: ./ai-agent
+    container_name: monitoring-ai-agent
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      AI_PROVIDER: ${AI_PROVIDER:-auto}
+      AI_MODEL: ${AI_MODEL:-gemini-4-hydrogen}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+    ports:
+      - "8002:8002"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - monitoring-net
+
+  notifications:
+    build: ./notifications
+    container_name: monitoring-notifications
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SMTP_USE_TLS: ${SMTP_USE_TLS:-true}
+    ports:
+      - "8003:8003"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - monitoring-net
+
+  backend:
+    build: ./backend
+    container_name: monitoring-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      METRICS_DATABASE_URL: postgresql+psycopg://${METRICS_DB_USER:-monitor}:${METRICS_DB_PASSWORD:-monitor_secret}@metrics-db:5432/${METRICS_DB_NAME:-monitoring}
+      AI_AGENT_URL: http://ai-agent:8002
+      NOTIFICATION_SERVICE_URL: http://notifications:8003
+      ALERT_COOLDOWN_SECONDS: ${ALERT_COOLDOWN_SECONDS:-180}
+      BASELINE_WINDOW_SIZE: ${BASELINE_WINDOW_SIZE:-20}
+      RECOVERY_CONSECUTIVE_SAMPLES: ${RECOVERY_CONSECUTIVE_SAMPLES:-2}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5174,http://localhost:5173,http://localhost:3001}
+    ports:
+      - "8001:8000"
+    depends_on:
+      metrics-db:
+        condition: service_healthy
+      ai-agent:
+        condition: service_started
+      notifications:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - monitoring-net
+
+  collector:
+    build: ./collector
+    container_name: monitoring-collector
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      BACKEND_INGEST_URL: http://backend:8000/api/metrics/ingest
+      COLLECTION_INTERVAL_SECONDS: ${COLLECTION_INTERVAL_SECONDS:-12}
+      LONG_RUNNING_QUERY_THRESHOLD_SECONDS: ${LONG_RUNNING_QUERY_THRESHOLD_SECONDS:-3.0}
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - monitoring-net
+
+  frontend:
+    build: ./frontend
+    container_name: monitoring-frontend
+    restart: unless-stopped
+    ports:
+      - "5174:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - monitoring-net
+
+volumes:
+  metrics_db_data:
+
+networks:
+  monitoring-net:
+    driver: bridge
