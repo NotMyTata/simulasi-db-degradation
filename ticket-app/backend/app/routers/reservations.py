@@ -1,7 +1,6 @@
-
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
-from sqlalchemy import update, select, func
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import update, select
 
 from app.database import get_db
 from app.models import Event, Reservation
@@ -14,32 +13,36 @@ router = APIRouter(
 
 
 @router.get("", response_model=list[ReservationResponse])
-def get_reservations(
+async def get_reservations(
     limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
-    return (
-        db.query(Reservation)
+    result = await db.execute(
+        select(Reservation)
         .order_by(Reservation.created_at.desc())
         .offset(offset)
         .limit(limit)
-        .all()
     )
+    return result.scalars().all()
 
 
-@router.post(
-    "",
-    response_model=ReservationResponse,
-    status_code=201,
-)
-def create_reservation(
+@router.post("", response_model=ReservationResponse, status_code=201)
+async def create_reservation(
     payload: ReservationCreate,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     try:
-        # Atomic capacity reduction.
-        # Only one request can claim the same remaining ticket.
+        # Idempotency check
+        existing = await db.execute(
+            select(Reservation).where(
+                Reservation.idempotency_key == payload.idempotency_key
+            )
+        )
+        if existing.scalar_one_or_none():
+            return existing.scalar_one()
+
+        # Atomic capacity reduction
         statement = (
             update(Event)
             .where(
@@ -49,28 +52,24 @@ def create_reservation(
             )
             .values(
                 available_tickets=(
-                    Event.available_tickets
-                    - payload.ticket_quantity
+                    Event.available_tickets - payload.ticket_quantity
                 )
             )
             .returning(Event.id)
         )
 
-        result = db.execute(statement).scalar_one_or_none()
+        result = (await db.execute(statement)).scalar_one_or_none()
 
         if result is None:
-            event_exists = db.execute(
-                select(Event.id).where(
-                    Event.id == payload.event_id
-                )
+            event_exists = await db.execute(
+                select(Event.id).where(Event.id == payload.event_id)
             ).scalar_one_or_none()
 
             if event_exists is None:
                 raise HTTPException(404, "Event not found")
 
             raise HTTPException(
-                409,
-                "Event unavailable or insufficient tickets",
+                409, "Event unavailable or insufficient tickets"
             )
 
         reservation = Reservation(
@@ -80,30 +79,28 @@ def create_reservation(
             ticket_quantity=payload.ticket_quantity,
             status="confirmed",
             is_test_data=False,
+            idempotency_key=payload.idempotency_key,
         )
 
         db.add(reservation)
-        db.commit()
-        db.refresh(reservation)
-
+        await db.commit()
+        await db.refresh(reservation)
         return reservation
 
     except HTTPException:
-        db.rollback()
+        await db.rollback()
         raise
-
     except Exception:
-        db.rollback()
+        await db.rollback()
         raise
 
 
 @router.delete("/{reservation_id}")
-def cancel_reservation(
+async def cancel_reservation(
     reservation_id: int,
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ):
     try:
-        # Atomically transition confirmed -> cancelled.
         statement = (
             update(Reservation)
             .where(
@@ -111,36 +108,26 @@ def cancel_reservation(
                 Reservation.status == "confirmed",
             )
             .values(status="cancelled")
-            .returning(
-                Reservation.event_id,
-                Reservation.ticket_quantity,
-            )
+            .returning(Reservation.event_id, Reservation.ticket_quantity)
         )
 
-        result = db.execute(statement).first()
+        result = (await db.execute(statement)).first()
 
         if result is None:
-            db.rollback()
-
-            raise HTTPException(
-                404,
-                "Active reservation not found",
-            )
+            await db.rollback()
+            raise HTTPException(404, "Active reservation not found")
 
         event_id, quantity = result
 
-        db.execute(
+        await db.execute(
             update(Event)
             .where(Event.id == event_id)
             .values(
-                available_tickets=(
-                    Event.available_tickets + quantity
-                )
+                available_tickets=Event.available_tickets + quantity
             )
         )
 
-        db.commit()
-
+        await db.commit()
         return {
             "message": "Reservation cancelled",
             "reservation_id": reservation_id,
@@ -148,9 +135,8 @@ def cancel_reservation(
         }
 
     except HTTPException:
-        db.rollback()
+        await db.rollback()
         raise
-
     except Exception:
-        db.rollback()
-        raise
+        await db.rollback()
+        raise   
